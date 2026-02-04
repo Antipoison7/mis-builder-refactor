@@ -8,6 +8,7 @@ import TypeSortIcon from "./assets/typesorticon.svg?react";
 import XIcon from "./assets/xicon.svg?react";
 
 import "./MinecraftItemBuilder.css";
+import { Catalogue } from "./components/Catalogue/Catalogue.tsx";
 
 // Simple helper type
 export interface Dictionary<T> {
@@ -574,7 +575,8 @@ export default function MinecraftItemBuilder() {
                 //  we should probably change the json file to have actuall json array and not a string array
                 const jsonStr = item.category.replace(/'/g, '"');
                 processed.category = JSON.parse(jsonStr);
-              } catch (_e) {
+              } catch (e) {
+                console.log("parsing failed", e)
                 processed.category = [];
               }
             }
@@ -585,7 +587,8 @@ export default function MinecraftItemBuilder() {
                 // Convert Python-style list string to JSON array string
                 const jsonStr = item.group.replace(/'/g, '"');
                 processed.group = JSON.parse(jsonStr);
-              } catch (_e) {
+              } catch (e) {
+                console.log("parsing failed", e)
                 processed.group = [];
               }
             }
@@ -1169,7 +1172,7 @@ export default function MinecraftItemBuilder() {
           const cellMap = new Map<number, Item[]>();
 
           importData.items.forEach(
-            (item: { cell: number; id: string; count: any }) => {
+            (item: { cell: number; id: string; count: number}) => {
               const cellIndex = item.cell ?? 0;
               if (!cellMap.has(cellIndex)) {
                 cellMap.set(cellIndex, []);
@@ -1387,7 +1390,7 @@ export default function MinecraftItemBuilder() {
     e.dataTransfer.setData("text/plain", ""); // Improves drag performance
   };
 
-  const handleItemDragEnd = (_: unknown) => {
+  const handleItemDragEnd = () => {
     setDraggedItem(null);
     setDraggedSlot(null);
     setDragOverSlot(null);
@@ -1566,7 +1569,7 @@ export default function MinecraftItemBuilder() {
           cells.map((cell) => {
             if (cell.id === cellId) {
               // Working with the target cell
-              let newSlots = [...cell.slots];
+              const newSlots = [...cell.slots];
 
               if (isSameCell) {
                 // Moving within same cell - remove selected items, then insert at drop position
@@ -1640,7 +1643,7 @@ export default function MinecraftItemBuilder() {
                 });
 
                 // Step 2: Compact to remove gaps (preserve slot 0)
-                let compacted = newSlots
+                const compacted = newSlots
                   .slice(1)
                   .filter((slot) => slot !== null);
 
@@ -1811,7 +1814,7 @@ export default function MinecraftItemBuilder() {
     if (slots.every((x) => x == null)) return slots;
 
     // Always use the simpler logic: items are adjusted if they have quantity > 1 OR multiple instances exist
-    let optimizedSlots: (OptimizedSlot | null)[] = slots.map((item, idx) =>
+    const optimizedSlots: (OptimizedSlot | null)[] = slots.map((item, idx) =>
       item
         ? { ...item, quantity: item.quantity || 1, originalIndex: idx }
         : null
@@ -1980,7 +1983,7 @@ export default function MinecraftItemBuilder() {
     // Strategy 4: Duplicate stackables if needed (only if no quantity adjustments exist)
     // This runs if all existing stacks are maxed and we still haven't reached threshold
     if (!hasQuantityAdjustments) {
-      let finalSignal = calculateSignalStrength(optimizedSlots);
+      const finalSignal = calculateSignalStrength(optimizedSlots);
       if (finalSignal === currentSignal) {
         // Check if all items are at their stack limits
         let allMaxed = true;
@@ -2205,7 +2208,7 @@ export default function MinecraftItemBuilder() {
       token1.length > token2.length ? [token2, token1] : [token1, token2];
 
     // Count matching characters
-    let matches = shorter.split("").filter((c) => longer.includes(c)).length;
+    const matches = shorter.split("").filter((c) => longer.includes(c)).length;
 
     // Normalize to 0-1 range
     return matches / longer.length;
@@ -3313,7 +3316,7 @@ export default function MinecraftItemBuilder() {
 
     // If dragging a cell (reordering cells)
     if (draggedCell && draggedCell !== targetCellId) {
-      const result = cells.entries().find(([_, c]) => c.id === draggedCell);
+      const result = cells.entries().find(([, c]) => c.id === draggedCell);
       if (result == null) throw Error("Dragged cell has an unknown id");
       const [draggedIndex, cellToMove] = result;
       const targetIndex = cells.findIndex((c) => c.id === targetCellId);
@@ -3437,58 +3440,13 @@ export default function MinecraftItemBuilder() {
       ) : (
         <>
           {/* Catalogue Sidebar */}
-          <div
-            style={{ width: `${catalogueWidth}px` }}
-            className="bg-stone-900 flex flex-col"
-          >
-            <div className="p-4 border-b-2 border-stone-700">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-amber-400">
-                  Item Catalogue
-                </h2>
-                <div className="text-xs text-stone-400">
-                  {availableItems.length} / {catalogueItems.length}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4">
-              {availableItems.length > 0 ? (
-                <div className="grid grid-cols-3 gap-2">
-                  {availableItems.map((item) => (
-                    <div
-                      key={item.id}
-                      draggable
-                      onDragStart={(e) =>
-                        handleItemDragStart(e, item, { type: "catalogue" })
-                      }
-                      onDragEnd={handleItemDragEnd}
-                      className="bg-stone-800 border-2 border-stone-600 p-2 rounded cursor-grab active:cursor-grabbing hover:border-amber-600 transition-colors"
-                      title={item.name}
-                    >
-                      <img
-                        src={item.sprite}
-                        alt={item.name}
-                        className="w-8 h-8 mx-auto pixelated pointer-events-none"
-                      />
-                      <div className="text-xs text-center mt-1 truncate pointer-events-none">
-                        {item.name}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center text-stone-500 mt-8">
-                  <p className="text-sm">
-                    {searchTerm
-                      ? "No items match your search"
-                      : "All items assigned!"}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-
+          <Catalogue
+            catalogueWidth={catalogueWidth}
+            availableItems={availableItems}
+            catalogueItems={catalogueItems}
+            handleItemDragStart={handleItemDragStart}
+            handleItemDragEnd={handleItemDragEnd}
+            searchTerm={searchTerm}/>
           {/* Draggable Divider */}
           <div
             onMouseDown={() => setIsDraggingDivider(true)}
